@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数据库API接口工具 - 登录</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3b82f6',
+                        secondary: '#10b981',
+                        dark: '#1e293b',
+                    },
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans flex items-center justify-center min-h-screen">
+    <!-- 登录表单 -->
+    <div id="loginFormContainer" class="bg-white rounded-lg shadow-xl w-full max-w-md p-8">
+        <div class="text-center mb-8">
+            <h1 class="text-2xl font-bold flex items-center justify-center text-dark">
+                <i class="fa fa-database mr-2 text-primary"></i>
+                数据库API接口工具
+            </h1>
+            <p class="text-gray-500 mt-2">零代码REST API生成器</p>
+        </div>
+        
+        <form id="loginForm" class="space-y-6">
+            <div>
+                <label for="username" class="block text-sm font-medium text-gray-700 mb-2">用户名</label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <i class="fa fa-user text-gray-400"></i>
+                    </div>
+                    <input type="text" id="username" name="username" class="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary" required>
+                </div>
+            </div>
+            
+            <div>
+                <label for="password" class="block text-sm font-medium text-gray-700 mb-2">密码</label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <i class="fa fa-lock text-gray-400"></i>
+                    </div>
+                    <input type="password" id="password" name="password" class="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary" required>
+                </div>
+            </div>
+            
+            <div class="flex items-center justify-between">
+                <div class="flex items-center">
+                    <input id="remember" name="remember" type="checkbox" class="h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded">
+                    <label for="remember" class="ml-2 block text-sm text-gray-700">记住我</label>
+                </div>
+                <div class="text-sm">
+                    <a href="#" id="forgotPasswordLink" class="font-medium text-primary hover:text-blue-600">忘记密码？</a>
+                </div>
+            </div>
+            
+            <div>
+                <button type="submit" class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary">
+                    登录
+                </button>
+            </div>
+        </form>
+        
+        <div class="mt-6 text-center">
+            <p class="text-sm text-gray-600">
+                还没有账号？ <a href="#" id="registerLink" class="font-medium text-primary hover:text-blue-600">注册</a>
+            </p>
+        </div>
+    </div>
+    
+    <!-- 注册表单 -->
+    <div id="registerFormContainer" class="bg-white rounded-lg shadow-xl w-full max-w-md p-8 hidden">
+        <div class="text-center mb-8">
+            <h1 class="text-2xl font-bold flex items-center justify-center text-dark">
+                <i class="fa fa-database mr-2 text-primary"></i>
+                数据库API接口工具
+            </h1>
+            <p class="text-gray-500 mt-2">注册新账号</p>
+        </div>
+        
+        <form id="registerForm" class="space-y-6">
+            <div>
+                <label for="registerUsername" class="block text-sm font-medium text-gray-700 mb-2">用户名</label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <i class="fa fa-user text-gray-400"></i>
+                    </div>
+                    <input type="text" id="registerUsername" name="username" class="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary" required>
+                </div>
+            </div>
+            
+            <div>
+                <label for="registerEmail" class="block text-sm font-medium text-gray-700 mb-2">邮箱</label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <i class="fa fa-envelope text-gray-400"></i>
+                    </div>
+                    <input type="email" id="registerEmail" name="email" class="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary" required>
+                </div>
+            </div>
+            
+            <div>
+                <label for="registerPassword" class="block text-sm font-medium text-gray-700 mb-2">密码</label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <i class="fa fa-lock text-gray-400"></i>
+                    </div>
+                    <input type="password" id="registerPassword" name="password" class="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary" required>
+                </div>
+            </div>
+            
+            <div>
+                <label for="registerConfirmPassword" class="block text-sm font-medium text-gray-700 mb-2">确认密码</label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <i class="fa fa-lock text-gray-400"></i>
+                    </div>
+                    <input type="password" id="registerConfirmPassword" name="confirm_password" class="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary" required>
+                </div>
+            </div>
+            
+            <div>
+                <button type="submit" class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary">
+                    注册
+                </button>
+            </div>
+        </form>
+        
+        <div class="mt-6 text-center">
+            <p class="text-sm text-gray-600">
+                已有账号？ <a href="#" id="backToLoginLink" class="font-medium text-primary hover:text-blue-600">登录</a>
+            </p>
+        </div>
+    </div>
+    
+    <!-- 忘记密码表单 -->
+    <div id="forgotPasswordFormContainer" class="bg-white rounded-lg shadow-xl w-full max-w-md p-8 hidden">
+        <div class="text-center mb-8">
+            <h1 class="text-2xl font-bold flex items-center justify-center text-dark">
+                <i class="fa fa-database mr-2 text-primary"></i>
+                数据库API接口工具
+            </h1>
+            <p class="text-gray-500 mt-2">重置密码</p>
+        </div>
+        
+        <form id="forgotPasswordForm" class="space-y-6">
+            <div>
+                <label for="forgotUsername" class="block text-sm font-medium text-gray-700 mb-2">用户名</label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <i class="fa fa-user text-gray-400"></i>
+                    </div>
+                    <input type="text" id="forgotUsername" name="username" class="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary" required>
+                </div>
+            </div>
+            
+            <div>
+                <label for="forgotEmail" class="block text-sm font-medium text-gray-700 mb-2">邮箱</label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <i class="fa fa-envelope text-gray-400"></i>
+                    </div>
+                    <input type="email" id="forgotEmail" name="email" class="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary" required>
+                </div>
+            </div>
+            
+            <div>
+                <button type="submit" class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary">
+                    验证信息
+                </button>
+            </div>
+        </form>
+        
+        <div class="mt-6 text-center">
+            <p class="text-sm text-gray-600">
+                想起密码了？ <a href="#" id="backToLoginFromForgotLink" class="font-medium text-primary hover:text-blue-600">登录</a>
+            </p>
+        </div>
+    </div>
+    
+    <!-- 设置新密码表单 -->
+    <div id="resetPasswordFormContainer" class="bg-white rounded-lg shadow-xl w-full max-w-md p-8 hidden">
+        <div class="text-center mb-8">
+            <h1 class="text-2xl font-bold flex items-center justify-center text-dark">
+                <i class="fa fa-database mr-2 text-primary"></i>
+                数据库API接口工具
+            </h1>
+            <p class="text-gray-500 mt-2">设置新密码</p>
+        </div>
+        
+        <form id="resetPasswordForm" class="space-y-6">
+            <input type="hidden" id="resetUsername" name="username">
+            
+            <div>
+                <label for="resetPassword" class="block text-sm font-medium text-gray-700 mb-2">新密码</label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <i class="fa fa-lock text-gray-400"></i>
+                    </div>
+                    <input type="password" id="resetPassword" name="password" class="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary" required>
+                </div>
+            </div>
+            
+            <div>
+                <label for="resetConfirmPassword" class="block text-sm font-medium text-gray-700 mb-2">确认新密码</label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <i class="fa fa-lock text-gray-400"></i>
+                    </div>
+                    <input type="password" id="resetConfirmPassword" name="confirm_password" class="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary" required>
+                </div>
+            </div>
+            
+            <div>
+                <button type="submit" class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary">
+                    重置密码
+                </button>
+            </div>
+        </form>
+        
+        <div class="mt-6 text-center">
+            <p class="text-sm text-gray-600">
+                想起密码了？ <a href="#" id="backToLoginFromResetLink" class="font-medium text-primary hover:text-blue-600">登录</a>
+            </p>
+        </div>
+    </div>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 表单容器
+            const loginFormContainer = document.getElementById('loginFormContainer');
+            const registerFormContainer = document.getElementById('registerFormContainer');
+            const forgotPasswordFormContainer = document.getElementById('forgotPasswordFormContainer');
+            const resetPasswordFormContainer = document.getElementById('resetPasswordFormContainer');
+            
+            // 链接
+            const registerLink = document.getElementById('registerLink');
+            const backToLoginLink = document.getElementById('backToLoginLink');
+            const forgotPasswordLink = document.getElementById('forgotPasswordLink');
+            const backToLoginFromForgotLink = document.getElementById('backToLoginFromForgotLink');
+            const backToLoginFromResetLink = document.getElementById('backToLoginFromResetLink');
+            
+            // 表单
+            const loginForm = document.getElementById('loginForm');
+            const registerForm = document.getElementById('registerForm');
+            const forgotPasswordForm = document.getElementById('forgotPasswordForm');
+            const resetPasswordForm = document.getElementById('resetPasswordForm');
+            
+            // 切换到注册表单
+            registerLink.addEventListener('click', function(e) {
+                e.preventDefault();
+                loginFormContainer.classList.add('hidden');
+                registerFormContainer.classList.remove('hidden');
+            });
+            
+            // 从注册表单切换回登录表单
+            backToLoginLink.addEventListener('click', function(e) {
+                e.preventDefault();
+                registerFormContainer.classList.add('hidden');
+                loginFormContainer.classList.remove('hidden');
+            });
+            
+            // 切换到忘记密码表单
+            forgotPasswordLink.addEventListener('click', function(e) {
+                e.preventDefault();
+                loginFormContainer.classList.add('hidden');
+                forgotPasswordFormContainer.classList.remove('hidden');
+            });
+            
+            // 从忘记密码表单切换回登录表单
+            backToLoginFromForgotLink.addEventListener('click', function(e) {
+                e.preventDefault();
+                forgotPasswordFormContainer.classList.add('hidden');
+                loginFormContainer.classList.remove('hidden');
+            });
+            
+            // 从重置密码表单切换回登录表单
+            backToLoginFromResetLink.addEventListener('click', function(e) {
+                e.preventDefault();
+                resetPasswordFormContainer.classList.add('hidden');
+                loginFormContainer.classList.remove('hidden');
+            });
+            
+            // 登录表单提交
+            loginForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const formData = new FormData(this);
+                const username = formData.get('username');
+                const password = formData.get('password');
+                
+                // 调用登录API
+                fetch('/api/auth/token', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded'
+                    },
+                    body: `username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}`
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        const error = new Error(`HTTP error! status: ${response.status}`);
+                        error.response = response;
+                        throw error;
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    // 保存token到本地存储
+                    localStorage.setItem('access_token', data.access_token);
+                    localStorage.setItem('token_type', data.token_type);
+                    
+                    // 跳转到管理后台
+                    window.location.href = '/admin';
+                })
+                .catch(error => {
+                    // 尝试获取后端返回的具体错误信息
+                    if (error.response) {
+                        error.response.json().then(errorData => {
+                            alert(`登录失败: ${errorData.detail || '用户名或密码错误'}`);
+                        }).catch(() => {
+                            alert('登录失败，请检查用户名和密码');
+                        });
+                    } else {
+                        alert('登录失败，请检查网络连接');
+                    }
+                    console.error('Login error:', error);
+                });
+            });
+            
+            // 注册表单提交
+            registerForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const formData = new FormData(this);
+                const username = formData.get('username');
+                const email = formData.get('email');
+                const password = formData.get('password');
+                const confirmPassword = formData.get('confirm_password');
+                
+                // 验证密码是否一致
+                if (password !== confirmPassword) {
+                    alert('两次输入的密码不一致');
+                    return;
+                }
+                
+                // 调用注册API
+                fetch('/api/auth/register', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        username: username,
+                        email: email,
+                        password: password
+                    })
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        const error = new Error(`HTTP error! status: ${response.status}`);
+                        error.response = response;
+                        throw error;
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    alert('注册成功！请登录');
+                    // 切换回登录表单
+                    registerFormContainer.classList.add('hidden');
+                    loginFormContainer.classList.remove('hidden');
+                })
+                .catch(error => {
+                    // 尝试获取后端返回的具体错误信息
+                    if (error.response) {
+                        error.response.json().then(errorData => {
+                            alert(`注册失败: ${errorData.detail || '注册失败，请稍后重试'}`);
+                        }).catch(() => {
+                            alert('注册失败，请稍后重试');
+                        });
+                    } else {
+                        alert('注册失败，请检查网络连接');
+                    }
+                    console.error('Register error:', error);
+                });
+            });
+            
+            // 忘记密码表单提交
+            forgotPasswordForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const formData = new FormData(this);
+                const username = formData.get('username');
+                const email = formData.get('email');
+                
+                // 调用忘记密码API
+                fetch('/api/auth/forgot-password', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        username: username,
+                        email: email
+                    })
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        const error = new Error(`HTTP error! status: ${response.status}`);
+                        error.response = response;
+                        throw error;
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    // 切换到设置新密码表单
+                    forgotPasswordFormContainer.classList.add('hidden');
+                    resetPasswordFormContainer.classList.remove('hidden');
+                    // 设置用户名到隐藏字段
+                    document.getElementById('resetUsername').value = username;
+                })
+                .catch(error => {
+                    // 尝试获取后端返回的具体错误信息
+                    if (error.response) {
+                        error.response.json().then(errorData => {
+                            alert(`验证失败: ${errorData.detail || '用户名或邮箱错误'}`);
+                        }).catch(() => {
+                            alert('验证失败，请检查用户名和邮箱');
+                        });
+                    } else {
+                        alert('验证失败，请检查网络连接');
+                    }
+                    console.error('Forgot password error:', error);
+                });
+            });
+            
+            // 重置密码表单提交
+            resetPasswordForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const formData = new FormData(this);
+                const username = formData.get('username');
+                const password = formData.get('password');
+                const confirmPassword = formData.get('confirm_password');
+                
+                // 验证密码是否一致
+                if (password !== confirmPassword) {
+                    alert('两次输入的密码不一致');
+                    return;
+                }
+                
+                // 调用重置密码API
+                fetch('/api/auth/reset-password', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        username: username,
+                        password: password
+                    })
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        const error = new Error(`HTTP error! status: ${response.status}`);
+                        error.response = response;
+                        throw error;
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    alert('密码重置成功！请登录');
+                    // 切换回登录表单
+                    resetPasswordFormContainer.classList.add('hidden');
+                    loginFormContainer.classList.remove('hidden');
+                })
+                .catch(error => {
+                    // 尝试获取后端返回的具体错误信息
+                    if (error.response) {
+                        error.response.json().then(errorData => {
+                            alert(`重置失败: ${errorData.detail || '重置失败，请稍后重试'}`);
+                        }).catch(() => {
+                            alert('重置失败，请稍后重试');
+                        });
+                    } else {
+                        alert('重置失败，请检查网络连接');
+                    }
+                    console.error('Reset password error:', error);
+                });
+            });
+        });
+    </script>
+</body>
+</html>

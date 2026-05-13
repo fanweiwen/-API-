@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数据库API接口工具</title>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f7fa; color: #333; min-height: 100vh; }
+        .sidebar { width: 220px; height: 100vh; background: linear-gradient(180deg, #2c3e50 0%, #1a252f 100%); position: fixed; left: 0; top: 0; padding: 16px; box-shadow: 2px 0 10px rgba(0,0,0,0.1); }
+        .sidebar h1 { font-size: 16px; font-weight: 600; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.1); color: #fff; }
+        .sidebar nav ul { list-style: none; }
+        .sidebar nav li { margin: 4px 0; }
+        .sidebar nav a { display: flex; align-items: center; padding: 10px 12px; color: #b8c7ce; text-decoration: none; border-radius: 6px; transition: all 0.2s; }
+        .sidebar nav a:hover { background: rgba(255,255,255,0.1); color: #fff; }
+        .sidebar nav a.active { background: #3498db; color: #fff; }
+        .sidebar nav i { width: 18px; margin-right: 12px; font-size: 14px; }
+        .main-content { margin-left: 220px; padding: 24px; min-height: 100vh; }
+        .page-title { font-size: 20px; font-weight: 600; margin-bottom: 24px; color: #2c3e50; }
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+        .stat-card { background: #fff; border: 1px solid #e8ecef; border-radius: 8px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        .stat-value { font-size: 28px; font-weight: 700; color: #2c3e50; margin-bottom: 4px; }
+        .stat-label { font-size: 14px; color: #7f8c8d; }
+        .card { background: #fff; border: 1px solid #e8ecef; border-radius: 8px; padding: 20px; margin-bottom: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+        .card-title { font-size: 16px; font-weight: 600; color: #2c3e50; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #e8ecef; }
+        th { background: #f8f9fa; font-weight: 600; font-size: 12px; color: #7f8c8d; text-transform: uppercase; letter-spacing: 0.5px; }
+        td { font-size: 14px; color: #333; }
+        .btn { padding: 8px 16px; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 500; transition: all 0.2s; }
+        .btn-primary { background: #3498db; color: #fff; }
+        .btn-primary:hover { background: #2980b9; }
+        .btn-danger { background: #e74c3c; color: #fff; }
+        .btn-danger:hover { background: #c0392b; }
+        .btn-secondary { background: #ecf0f1; color: #333; }
+        .btn-secondary:hover { background: #bdc3c7; }
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; z-index: 1000; }
+        .modal { background: #fff; border-radius: 8px; padding: 24px; width: 400px; box-shadow: 0 10px 40px rgba(0,0,0,0.2); }
+        .modal h3 { font-size: 16px; font-weight: 600; margin-bottom: 16px; color: #2c3e50; }
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; font-size: 14px; color: #7f8c8d; margin-bottom: 4px; }
+        .form-group input, .form-group select { width: 100%; padding: 8px 12px; background: #fff; border: 1px solid #e8ecef; border-radius: 6px; color: #333; font-size: 14px; }
+        .form-group input:focus, .form-group select:focus { outline: none; border-color: #3498db; }
+        .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+        .status-online { color: #27ae60; }
+        .status-offline { color: #e74c3c; }
+        .status-pending { color: #f39c12; }
+        .empty-state { text-align: center; padding: 40px; color: #7f8c8d; }
+        .loading { text-align: center; padding: 20px; color: #7f8c8d; }
+        select { cursor: pointer; }
+        option { background: #fff; color: #333; }
+        .confirm-modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; z-index: 2000; }
+        .confirm-box { background: #fff; border-radius: 8px; padding: 24px; width: 350px; box-shadow: 0 10px 40px rgba(0,0,0,0.2); }
+        .confirm-box p { margin-bottom: 20px; color: #333; }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <h1>数据库API接口工具</h1>
+        <nav>
+            <ul>
+                <li><a href="#dashboard" data-section="dashboard" class="active"><i class="fa fa-dashboard"></i>仪表盘</a></li>
+                <li><a href="#databases" data-section="databases"><i class="fa fa-database"></i>数据库管理</a></li>
+                <li><a href="#api" data-section="api"><i class="fa fa-code"></i>API生成</a></li>
+                <li><a href="#users" data-section="users"><i class="fa fa-users"></i>用户管理</a></li>
+            </ul>
+        </nav>
+        <div style="position: absolute; bottom: 20px; width: calc(100% - 32px);">
+            <button class="btn btn-secondary" style="width: 100%;" onclick="logout()">退出登录</button>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div id="dashboard-section" style="display:block;">
+            <h2 class="page-title">仪表盘</h2>
+            <div class="stats-grid">
+                <div class="stat-card"><div class="stat-value" id="db-count">0</div><div class="stat-label">数据库</div></div>
+                <div class="stat-card"><div class="stat-value" id="api-count">0</div><div class="stat-label">API接口</div></div>
+                <div class="stat-card"><div class="stat-value" id="user-count">0</div><div class="stat-label">活跃用户</div></div>
+                <div class="stat-card"><div class="stat-value" id="call-count">0</div><div class="stat-label">API调用</div></div>
+            </div>
+            <div class="card">
+                <div class="card-header"><div class="card-title">最近活动</div></div>
+                <div id="activities">加载中...</div>
+            </div>
+        </div>
+
+        <div id="databases-section" style="display:none;">
+            <h2 class="page-title">数据库管理</h2>
+            <button class="btn btn-primary" onclick="showAddDbModal()">添加数据库</button>
+            <table><thead><tr><th>名称</th><th>类型</th><th>状态</th><th>操作</th></tr></thead><tbody id="db-table"><tr><td colspan="4" class="loading">加载中...</td></tr></tbody></table>
+        </div>
+
+        <div id="api-section" style="display:none;">
+            <h2 class="page-title">API生成</h2>
+            <div style="display: flex; gap: 12px; margin-bottom: 20px;">
+                <select id="db-select-api" style="width: 200px;" onchange="loadTables()"><option value="">选择数据库</option></select>
+                <select id="table-select" style="width: 200px;"><option value="">选择表</option></select>
+                <button class="btn btn-primary" onclick="generateAPI()">生成API</button>
+            </div>
+            <div id="api-list" class="empty-state">暂无API</div>
+        </div>
+
+        <div id="users-section" style="display:none;">
+            <h2 class="page-title">用户管理</h2>
+            <button class="btn btn-primary" onclick="showAddUserModal()">添加用户</button>
+            <table><thead><tr><th>用户名</th><th>邮箱</th><th>操作</th></tr></thead><tbody id="user-table"><tr><td colspan="3" class="loading">加载中...</td></tr></tbody></table>
+        </div>
+    </div>
+
+    <div id="add-db-modal" class="modal-overlay">
+        <div class="modal">
+            <h3>添加数据库</h3>
+            <div class="form-group"><label>数据库名称</label><input id="db-name" placeholder="输入名称"></div>
+            <div class="form-group"><label>数据库类型</label><select id="db-type"><option value="kingbase">Kingbase</option><option value="postgresql">PostgreSQL</option></select></div>
+            <div class="form-group"><label>连接字符串</label><input id="db-conn" placeholder="输入连接字符串"></div>
+            <div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal('add-db-modal')">取消</button><button class="btn btn-primary" onclick="addDb()">保存</button></div>
+        </div>
+    </div>
+
+    <div id="edit-db-modal" class="modal-overlay">
+        <div class="modal">
+            <h3>编辑数据库</h3>
+            <input type="hidden" id="edit-db-id">
+            <div class="form-group"><label>数据库名称</label><input id="edit-db-name" placeholder="输入名称"></div>
+            <div class="form-group"><label>数据库类型</label><select id="edit-db-type"><option value="kingbase">Kingbase</option><option value="postgresql">PostgreSQL</option></select></div>
+            <div class="form-group"><label>连接字符串</label><input id="edit-db-conn" placeholder="输入连接字符串"></div>
+            <div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal('edit-db-modal')">取消</button><button class="btn btn-primary" onclick="updateDb()">保存修改</button></div>
+        </div>
+    </div>
+
+    <div id="add-user-modal" class="modal-overlay">
+        <div class="modal">
+            <h3>添加用户</h3>
+            <div class="form-group"><label>用户名</label><input id="user-name" placeholder="输入用户名"></div>
+            <div class="form-group"><label>邮箱</label><input id="user-email" placeholder="输入邮箱"></div>
+            <div class="form-group"><label>密码</label><input type="password" id="user-pwd" placeholder="输入密码"></div>
+            <div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal('add-user-modal')">取消</button><button class="btn btn-primary" onclick="addUser()">保存</button></div>
+        </div>
+    </div>
+
+    <div id="edit-user-modal" class="modal-overlay">
+        <div class="modal">
+            <h3>编辑用户</h3>
+            <input type="hidden" id="edit-user-id">
+            <div class="form-group"><label>用户名</label><input id="edit-user-name" placeholder="输入用户名"></div>
+            <div class="form-group"><label>邮箱</label><input id="edit-user-email" placeholder="输入邮箱"></div>
+            <div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal('edit-user-modal')">取消</button><button class="btn btn-primary" onclick="updateUser()">保存修改</button></div>
+        </div>
+    </div>
+
+    <div id="change-pwd-modal" class="modal-overlay">
+        <div class="modal">
+            <h3>修改密码</h3>
+            <input type="hidden" id="change-pwd-user-id">
+            <div class="form-group"><label>旧密码</label><input type="password" id="old-pwd" placeholder="输入旧密码"></div>
+            <div class="form-group"><label>新密码</label><input type="password" id="new-pwd" placeholder="输入新密码"></div>
+            <div class="form-group"><label>确认新密码</label><input type="password" id="confirm-pwd" placeholder="确认新密码"></div>
+            <div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal('change-pwd-modal')">取消</button><button class="btn btn-primary" onclick="changePassword()">修改密码</button></div>
+        </div>
+    </div>
+
+    <div id="confirm-modal" class="confirm-modal">
+        <div class="confirm-box">
+            <p id="confirm-message">确定要删除吗？</p>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="cancelDelete()">取消</button>
+                <button class="btn btn-danger" onclick="confirmDelete()">确认删除</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let deleteCallback = null;
+        let deleteItemId = null;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('.sidebar nav a').forEach(link => {
+                link.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const section = this.getAttribute('data-section');
+                    showSection(section);
+                });
+            });
+            loadDashboard();
+        });
+
+        function showSection(name) {
+            document.querySelectorAll('.sidebar nav a').forEach(a => a.classList.remove('active'));
+            document.querySelector(`[data-section="${name}"]`).classList.add('active');
+            
+            document.querySelectorAll('.main-content > div').forEach(d => d.style.display = 'none');
+            document.getElementById(name + '-section').style.display = 'block';
+            
+            if(name === 'dashboard') loadDashboard();
+            if(name === 'databases') loadDatabases();
+            if(name === 'api') loadApiPage();
+            if(name === 'users') loadUsers();
+        }
+
+        function loadDashboard() {
+            fetch('/api/databases/')
+                .then(r => r.json())
+                .then(d => document.getElementById('db-count').textContent = d.length || 0);
+            
+            fetch('/api/generate/generated')
+                .then(r => r.json())
+                .then(d => document.getElementById('api-count').textContent = Array.isArray(d) ? d.length : 0);
+            
+            fetch('/api/auth/active-users/count')
+                .then(r => r.json())
+                .then(d => document.getElementById('user-count').textContent = d.count || 0);
+            
+            fetch('/api/generate/calls')
+                .then(r => r.json())
+                .then(d => document.getElementById('call-count').textContent = d.count || 0);
+            
+            fetch('/api/auth/activity-logs')
+                .then(r => r.json())
+                .then(d => {
+                    document.getElementById('activities').innerHTML = Array.isArray(d) && d.length > 0 
+                        ? d.slice(0, 10).map(a => '<p style="padding: 8px 0; border-bottom: 1px solid #e8ecef;">' + a.description + '</p>').join('') 
+                        : '<div class="empty-state">暂无活动记录</div>';
+                })
+                .catch(() => document.getElementById('activities').innerHTML = '<div class="empty-state">加载失败</div>');
+        }
+
+        function loadDatabases() {
+            fetch('/api/databases/')
+                .then(r => {
+                    if (!r.ok) throw new Error('HTTP error ' + r.status);
+                    return r.json();
+                })
+                .then(d => {
+                    console.log('Databases loaded:', d);
+                    const tbody = document.getElementById('db-table');
+                    if (!Array.isArray(d)) {
+                        tbody.innerHTML = '<tr><td colspan="4" class="empty-state">数据格式错误</td></tr>';
+                        return;
+                    }
+                    if (d.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="4" class="empty-state">暂无数据库</td></tr>';
+                        return;
+                    }
+                    var html = '';
+for(var i=0; i<d.length; i++) {
+    var db = d[i];
+    var statusClass = db.status === 'online' ? 'status-online' : 'status-offline';
+    var statusText = db.status === 'online' ? '在线' : '离线';
+    html += '<tr><td>' + (db.name || 'N/A') + '</td><td>' + (db.db_type ? db.db_type.toUpperCase() : 'N/A') + '</td><td><span class="' + statusClass + '">' + statusText + '</span></td><td><button class="btn btn-primary" style="padding: 4px 12px; font-size: 12px; margin-right: 4px;" onclick="showEditDbModal(' + db.id + ')">编辑</button><button class="btn btn-danger" style="padding: 4px 12px; font-size: 12px;" onclick="showDeleteConfirm(' + db.id + ', \'db\')">删除</button></td></tr>';
+}
+tbody.innerHTML = html;
+                })
+                .catch(e => {
+                    console.error('Error loading databases:', e);
+                    document.getElementById('db-table').innerHTML = '<tr><td colspan="4" class="empty-state">加载失败: ' + e.message + '</td></tr>';
+                });
+        }
+
+        function showDeleteConfirm(id, type) {
+            deleteItemId = id;
+            deleteCallback = type;
+            document.getElementById('confirm-message').textContent = '确定要删除吗？';
+            document.getElementById('confirm-modal').style.display = 'flex';
+        }
+
+        function cancelDelete() {
+            document.getElementById('confirm-modal').style.display = 'none';
+            deleteCallback = null;
+            deleteItemId = null;
+        }
+
+        function confirmDelete() {
+            if(deleteCallback === 'db') {
+                deleteDb(deleteItemId);
+            } else if(deleteCallback === 'api') {
+                deleteApi(deleteItemId);
+            } else if(deleteCallback === 'user') {
+                deleteUser(deleteItemId);
+            }
+            document.getElementById('confirm-modal').style.display = 'none';
+            deleteCallback = null;
+            deleteItemId = null;
+        }
+
+        function deleteDb(id) {
+            fetch('/api/databases/' + id, { method: 'DELETE' })
+                .then(() => loadDatabases())
+                .catch(() => alert('删除失败'));
+        }
+
+        function showEditDbModal(id) {
+            fetch('/api/databases/' + id)
+                .then(r => r.json())
+                .then(db => {
+                    document.getElementById('edit-db-id').value = db.id;
+                    document.getElementById('edit-db-name').value = db.name;
+                    document.getElementById('edit-db-type').value = db.db_type;
+                    document.getElementById('edit-db-conn').value = db.connection_string;
+                    document.getElementById('edit-db-modal').style.display = 'flex';
+                })
+                .catch(() => alert('加载数据库信息失败'));
+        }
+
+        function updateDb() {
+            const id = document.getElementById('edit-db-id').value;
+            const data = {
+                name: document.getElementById('edit-db-name').value,
+                db_type: document.getElementById('edit-db-type').value,
+                connection_string: document.getElementById('edit-db-conn').value
+            };
+            fetch('/api/databases/' + id, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            })
+            .then(() => {
+                closeModal('edit-db-modal');
+                loadDatabases();
+                alert('修改成功');
+            })
+            .catch(() => alert('修改失败'));
+        }
+
+        function showAddDbModal() { document.getElementById('add-db-modal').style.display = 'flex'; }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+        function addDb() {
+            const data = {
+                name: document.getElementById('db-name').value,
+                db_type: document.getElementById('db-type').value,
+                connection_string: document.getElementById('db-conn').value
+            };
+            fetch('/api/databases/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            })
+            .then(() => { closeModal('add-db-modal'); loadDatabases(); })
+            .catch(() => alert('添加失败'));
+        }
+
+        function loadApiPage() {
+            fetch('/api/databases/')
+                .then(r => r.json())
+                .then(d => {
+                    const select = document.getElementById('db-select-api');
+                    select.innerHTML = '<option value="">选择数据库</option>' + (Array.isArray(d) ? d.map(db => '<option value="' + db.id + '">' + db.name + '</option>').join('') : '');
+                });
+            loadApiList();
+        }
+
+        function loadTables() {
+            const dbId = document.getElementById('db-select-api').value;
+            if(!dbId) {
+                document.getElementById('table-select').innerHTML = '<option value="">选择表</option>';
+                return;
+            }
+            fetch('/api/generate/tables/' + dbId)
+                .then(r => r.json())
+                .then(d => {
+                    const select = document.getElementById('table-select');
+                    select.innerHTML = '<option value="">选择表</option>' + (Array.isArray(d) ? d.map(t => '<option value="' + t + '">' + t + '</option>').join('') : '');
+                });
+        }
+
+        function generateAPI() {
+            const dbId = document.getElementById('db-select-api').value;
+            const table = document.getElementById('table-select').value;
+            if(!dbId || !table) {
+                alert('请选择数据库和表');
+                return;
+            }
+            fetch('/api/generate/generate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ database_id: dbId, table_name: table, generate_crud: true })
+            })
+            .then(() => { loadApiList(); alert('API生成成功'); })
+            .catch(() => alert('API生成失败'));
+        }
+
+        function loadApiList() {
+            fetch('/api/generate/generated')
+                .then(r => r.json())
+                .then(d => {
+                    const container = document.getElementById('api-list');
+                    container.innerHTML = Array.isArray(d) && d.length > 0 
+                        ? '<table>' + d.map(api => '<tr><td>' + api.method + ' ' + api.endpoint + '</td><td><button class="btn btn-danger" style="padding: 4px 12px; font-size: 12px;" onclick="showDeleteConfirm(\'' + api.id + '\', \'api\')">删除</button></td></tr>').join('') + '</table>' 
+                        : '<div class="empty-state">暂无API</div>';
+                })
+                .catch(() => document.getElementById('api-list').innerHTML = '<div class="empty-state">加载失败</div>');
+        }
+
+        function deleteApi(id) {
+            fetch('/api/generate/generated/' + id, { method: 'DELETE' })
+                .then(() => loadApiList())
+                .catch(() => alert('删除失败'));
+        }
+
+        function loadUsers() {
+            fetch('/api/auth/users')
+                .then(r => r.json())
+                .then(d => {
+                    const tbody = document.getElementById('user-table');
+                    tbody.innerHTML = Array.isArray(d) && d.length > 0 
+                        ? d.map(u => '<tr><td>' + u.username + '</td><td>' + u.email + '</td><td><button class="btn btn-primary" style="padding: 4px 12px; font-size: 12px; margin-right: 4px;" onclick="showEditUserModal(' + u.id + ')">编辑</button><button class="btn btn-secondary" style="padding: 4px 12px; font-size: 12px; margin-right: 4px;" onclick="showChangePasswordModal(' + u.id + ')">修改密码</button><button class="btn btn-danger" style="padding: 4px 12px; font-size: 12px;" onclick="showDeleteConfirm(' + u.id + ', \'user\')">删除</button></td></tr>').join('') 
+                        : '<tr><td colspan="3" class="empty-state">暂无用户</td></tr>';
+                })
+                .catch(() => document.getElementById('user-table').innerHTML = '<tr><td colspan="3" class="empty-state">加载失败</td></tr>');
+        }
+
+        function deleteUser(id) {
+            fetch('/api/auth/users/' + id, { method: 'DELETE' })
+                .then(() => loadUsers())
+                .catch(() => alert('删除失败'));
+        }
+
+        function showAddUserModal() { document.getElementById('add-user-modal').style.display = 'flex'; }
+
+        function addUser() {
+            const data = {
+                username: document.getElementById('user-name').value,
+                email: document.getElementById('user-email').value,
+                password: document.getElementById('user-pwd').value
+            };
+            fetch('/api/auth/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            })
+            .then(() => { closeModal('add-user-modal'); loadUsers(); })
+            .catch(() => alert('添加失败'));
+        }
+
+        function showEditUserModal(id) {
+            fetch('/api/auth/users/' + id)
+                .then(r => r.json())
+                .then(user => {
+                    document.getElementById('edit-user-id').value = user.id;
+                    document.getElementById('edit-user-name').value = user.username;
+                    document.getElementById('edit-user-email').value = user.email;
+                    document.getElementById('edit-user-modal').style.display = 'flex';
+                })
+                .catch(() => alert('加载用户信息失败'));
+        }
+
+        function updateUser() {
+            const id = document.getElementById('edit-user-id').value;
+            const data = {
+                username: document.getElementById('edit-user-name').value,
+                email: document.getElementById('edit-user-email').value
+            };
+            fetch('/api/auth/users/' + id, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            })
+            .then(() => { closeModal('edit-user-modal'); loadUsers(); })
+            .catch(() => alert('更新失败'));
+        }
+
+        function showChangePasswordModal(id) {
+            document.getElementById('change-pwd-user-id').value = id;
+            document.getElementById('old-pwd').value = '';
+            document.getElementById('new-pwd').value = '';
+            document.getElementById('confirm-pwd').value = '';
+            document.getElementById('change-pwd-modal').style.display = 'flex';
+        }
+
+        function changePassword() {
+            const id = document.getElementById('change-pwd-user-id').value;
+            const oldPwd = document.getElementById('old-pwd').value;
+            const newPwd = document.getElementById('new-pwd').value;
+            const confirmPwd = document.getElementById('confirm-pwd').value;
+
+            if (newPwd !== confirmPwd) {
+                alert('两次输入的新密码不一致');
+                return;
+            }
+
+            fetch('/api/auth/users/' + id + '/change-password', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ old_password: oldPwd, new_password: newPwd })
+            })
+            .then(response => {
+                if (!response.ok) throw new Error('修改失败');
+                return response.json();
+            })
+            .then(() => {
+                closeModal('change-pwd-modal');
+                alert('密码修改成功');
+            })
+            .catch(() => alert('密码修改失败，请检查旧密码是否正确'));
+        }
+
+        function logout() {
+            fetch('/api/auth/logout', { method: 'POST' })
+                .then(() => {
+                    window.location.href = '/auth/login';
+                })
+                .catch(() => {
+                    window.location.href = '/auth/login';
+                });
+        }
+    </script>
+</body>
+</html>
